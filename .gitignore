@@ -1,0 +1,25 @@
+# Dependencies & builds
+**/node_modules
+client/.next/
+client/out/
+server/dist/
+server/src/generated/prisma
+
+# Environment & secrets
+.env*
+**/.env
+**/.env.*
+client/.env*.local
+server/.env
+!.env.example
+!client/.env.example
+!server/.env.example
+*.log
+
+# Misc & TypeScript
+.DS_Store
+*.pem
+*.tsbuildinfo
+client/next-env.d.ts
+.neon
+.vercel
