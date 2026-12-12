@@ -37,10 +37,11 @@ export async function sendOtpSms(
 
     const data = (await response.json().catch(() => ({}))) as {
       return?: boolean;
+      status?: number;
       message?: string[] | string;
     };
 
-    if (!response.ok || data.return === false) {
+    if (!response.ok || data.return === false || data.status === 0) {
       const detail = Array.isArray(data.message)
         ? data.message.join(", ")
         : data.message;

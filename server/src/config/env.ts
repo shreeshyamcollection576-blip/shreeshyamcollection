@@ -49,7 +49,7 @@ export const env = {
     return (process.env.SMS_PROVIDER ?? "console").toLowerCase();
   },
   get blacksmsApiKey() {
-    return process.env.BLACKSMS_API_KEY ?? process.env.SMS_API_KEY ?? "";
+    return (process.env.BLACKSMS_API_KEY || process.env.SMS_API_KEY || "").trim();
   },
   get blacksmsSenderId() {
     return process.env.BLACKSMS_SENDER_ID ?? "978";
