@@ -30,6 +30,7 @@ const EMPTY_PRODUCT_FORM = {
   priceRupees: 2999,
   mrpRupees: 3999,
   imageUrl: "/images/prod-saree-burgundy.jpg",
+  secondaryImageUrl: "",
   isNew: true,
   isBestseller: false,
   isTrending: true,
@@ -97,6 +98,7 @@ export function AdminProductsPanel({
       priceRupees: p.priceRupees,
       mrpRupees: p.mrpRupees,
       imageUrl: p.imageUrl,
+      secondaryImageUrl: p.secondaryImageUrl ?? "",
       isNew: p.isNew,
       isBestseller: p.isBestseller,
       isTrending: p.isTrending,
@@ -132,6 +134,7 @@ export function AdminProductsPanel({
         priceRupees: Number(form.priceRupees),
         mrpRupees: Number(form.mrpRupees),
         imageUrl: form.imageUrl,
+        secondaryImageUrl: form.secondaryImageUrl,
         isNew: form.isNew,
         isBestseller: form.isBestseller,
         isTrending: form.isTrending,
@@ -427,10 +430,18 @@ export function AdminProductsPanel({
               </div>
 
               <S3ImageUploadField
-                label="Product Image (Upload to S3, Pick Boutique Photo, or Paste URL)"
+                label="Primary Product Image (Upload to S3, Pick Boutique Photo, or Paste URL)"
                 value={form.imageUrl}
                 folder="products"
                 onChange={(url) => setForm({ ...form, imageUrl: url })}
+                onNotify={onNotify}
+              />
+
+              <S3ImageUploadField
+                label="Second Look / Hover Image (Optional — shown on hover & mobile swipe)"
+                value={form.secondaryImageUrl}
+                folder="products"
+                onChange={(url) => setForm({ ...form, secondaryImageUrl: url })}
                 onNotify={onNotify}
               />
 

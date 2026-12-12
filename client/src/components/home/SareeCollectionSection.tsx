@@ -26,7 +26,26 @@ export function SareeCollectionSection({
       className="max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8 pb-14 lg:pb-20"
     >
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-stretch">
-        <div className="lg:col-span-4 relative rounded-2xl overflow-hidden bg-espresso text-ivory min-h-[340px] flex flex-col justify-end border border-champagne/30 shadow-[0_12px_30px_-10px_rgba(41,35,33,0.22)]">
+        {/* Compact Heading on Phone Mode (avoids duplicate stacked banner under FestiveBanner) */}
+        <div className="flex lg:hidden items-end justify-between gap-3">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-burgundy">
+              {active?.badge ?? "SAREE COLLECTION"}
+            </p>
+            <h2 className="font-serif text-xl font-semibold text-espresso">
+              {active?.title ?? "Six Yards of Pure Heritage"}
+            </h2>
+          </div>
+          <Link
+            href={active?.ctaHref ?? "#trending-collections"}
+            onClick={() => setActiveCategoryFilter("sarees")}
+            className="text-[11px] font-semibold uppercase tracking-wider text-burgundy hover:underline shrink-0"
+          >
+            View All &rarr;
+          </Link>
+        </div>
+
+        <div className="hidden lg:flex lg:col-span-4 relative rounded-2xl overflow-hidden bg-espresso text-ivory min-h-[340px] flex-col justify-end border border-champagne/30 shadow-[0_12px_30px_-10px_rgba(41,35,33,0.22)]">
           <Image
             src={active?.imageUrl ?? "/images/split-heritage.jpg"}
             alt={active?.title ?? "Saree Collection"}

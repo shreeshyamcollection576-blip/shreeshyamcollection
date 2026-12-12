@@ -7,6 +7,7 @@ export const REFRESH_COOKIE_NAME = "ssc_refresh";
 export const OAUTH_STATE_COOKIE = "ssc_oauth_state";
 export const PHONE_STEPUP_COOKIE = "ssc_phone_stepup";
 export const ACCESS_TOKEN_TTL_MS = 15 * 60 * 1000; // 15 minutes
+export const ADMIN_ACCESS_TTL_MS = 60 * 60 * 1000; // 1 hour for Admin panel
 export const CUSTOMER_SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 export const ADMIN_SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
 export const PHONE_STEPUP_TTL_MS = 10 * 60 * 1000; // 10 minutes

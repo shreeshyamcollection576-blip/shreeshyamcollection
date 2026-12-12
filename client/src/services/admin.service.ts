@@ -64,6 +64,7 @@ export interface AdminProductRow {
   isFeatured: boolean;
   isActive: boolean;
   imageUrl: string;
+  secondaryImageUrl?: string;
   variants: AdminVariantRow[];
   totalStock: number;
   reviewCount: number;

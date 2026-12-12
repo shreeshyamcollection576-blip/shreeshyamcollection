@@ -3,6 +3,7 @@ import { prisma } from "../config/prisma.js";
 import type { AuthUserSummary } from "../types/auth.types.js";
 import {
   ACCESS_TOKEN_TTL_MS,
+  ADMIN_ACCESS_TTL_MS,
   ADMIN_SESSION_TTL_MS,
   CUSTOMER_SESSION_TTL_MS,
   generateRefreshToken,
@@ -89,22 +90,30 @@ export async function getSessionUserByToken(
   };
 }
 
-export async function resolveOrRotateSession(
-  rawAccessToken?: string,
-  rawRefreshToken?: string
+const ROTATION_GRACE_MS = 15_000;
+const recentRefreshRotations = new Map<
+  string,
+  {
+    rotatedAt: number;
+    result: ResolvedSessionResult;
+  }
+>();
+const inFlightRefreshRotations = new Map<
+  string,
+  Promise<ResolvedSessionResult>
+>();
+
+async function performRefreshRotation(
+  refreshHash: string
 ): Promise<ResolvedSessionResult> {
-  if (rawAccessToken) {
-    const user = await getSessionUserByToken(rawAccessToken);
-    if (user) {
-      return { user, rotated: null };
-    }
+  // Re-check 15s grace cache inside coalesced runner
+  const cachedRotation = recentRefreshRotations.get(refreshHash);
+  if (
+    cachedRotation &&
+    Date.now() - cachedRotation.rotatedAt <= ROTATION_GRACE_MS
+  ) {
+    return cachedRotation.result;
   }
-
-  if (!rawRefreshToken) {
-    return { user: null, rotated: null };
-  }
-
-  const refreshHash = hashSessionToken(rawRefreshToken);
 
   // Detect replayed / stolen previously-rotated refresh token
   const reusedSession = await prisma.session.findFirst({
@@ -142,12 +151,17 @@ export async function resolveOrRotateSession(
 
   if (!activeSession.user.isActive) return { user: null, rotated: null };
 
-  // Rotate Access JWT (15m) & Refresh Token cleanly
+  const accessTtlMs =
+    activeSession.user.role === UserRole.ADMIN
+      ? ADMIN_ACCESS_TTL_MS
+      : ACCESS_TOKEN_TTL_MS;
+
+  // Rotate Access JWT (1h for Admin, 15m for Customer) & Refresh Token cleanly
   const newAccessJwt = generateSessionToken({
     sub: activeSession.user.id,
-    ttlMs: ACCESS_TOKEN_TTL_MS,
+    ttlMs: accessTtlMs,
   });
-  const newAccessExpires = new Date(Date.now() + ACCESS_TOKEN_TTL_MS);
+  const newAccessExpires = new Date(Date.now() + accessTtlMs);
   const newRefreshRaw = generateRefreshToken();
   const newRefreshHash = hashSessionToken(newRefreshRaw);
 
@@ -160,7 +174,7 @@ export async function resolveOrRotateSession(
     },
   });
 
-  return {
+  const resolved: ResolvedSessionResult = {
     user: {
       id: activeSession.user.id,
       name: activeSession.user.name,
@@ -176,6 +190,50 @@ export async function resolveOrRotateSession(
       refreshExpires: activeSession.expires,
     },
   };
+
+  recentRefreshRotations.set(refreshHash, {
+    rotatedAt: Date.now(),
+    result: resolved,
+  });
+
+  return resolved;
+}
+
+export async function resolveOrRotateSession(
+  rawAccessToken?: string,
+  rawRefreshToken?: string
+): Promise<ResolvedSessionResult> {
+  if (rawAccessToken) {
+    const user = await getSessionUserByToken(rawAccessToken);
+    if (user) {
+      return { user, rotated: null };
+    }
+  }
+
+  if (!rawRefreshToken) {
+    return { user: null, rotated: null };
+  }
+
+  const refreshHash = hashSessionToken(rawRefreshToken);
+
+  const cachedRotation = recentRefreshRotations.get(refreshHash);
+  if (cachedRotation) {
+    if (Date.now() - cachedRotation.rotatedAt <= ROTATION_GRACE_MS) {
+      return cachedRotation.result;
+    }
+    recentRefreshRotations.delete(refreshHash);
+  }
+
+  const inFlight = inFlightRefreshRotations.get(refreshHash);
+  if (inFlight) {
+    return inFlight;
+  }
+
+  const promise = performRefreshRotation(refreshHash).finally(() => {
+    inFlightRefreshRotations.delete(refreshHash);
+  });
+  inFlightRefreshRotations.set(refreshHash, promise);
+  return promise;
 }
 
 export async function createCustomerSessionRecord(
@@ -437,7 +495,7 @@ export async function authenticateSingleAdmin(
   }
 
   const refreshExpires = new Date(Date.now() + ADMIN_SESSION_TTL_MS);
-  const accessExpires = new Date(Date.now() + ACCESS_TOKEN_TTL_MS);
+  const accessExpires = new Date(Date.now() + ADMIN_ACCESS_TTL_MS);
 
   const adminUser = await prisma.$transaction(async (tx) => {
     const admin = await tx.user.upsert({
@@ -458,7 +516,7 @@ export async function authenticateSingleAdmin(
 
     const rawToken = generateSessionToken({
       sub: admin.id,
-      ttlMs: ACCESS_TOKEN_TTL_MS,
+      ttlMs: ADMIN_ACCESS_TTL_MS,
     });
     const refreshToken = generateRefreshToken();
 

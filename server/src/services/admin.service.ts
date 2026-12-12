@@ -143,6 +143,7 @@ export async function listAdminProducts() {
     isFeatured: p.isFeatured,
     isActive: p.isActive,
     imageUrl: p.images[0]?.url ?? "/images/prod-saree-burgundy.jpg",
+    secondaryImageUrl: p.images[1]?.url ?? "",
     images: p.images,
     variants: p.variants.map((v) => ({
       id: v.id,
@@ -171,6 +172,7 @@ export interface AdminProductInput {
   priceRupees: number;
   mrpRupees: number;
   imageUrl: string;
+  secondaryImageUrl?: string;
   isNew?: boolean;
   isBestseller?: boolean;
   isTrending?: boolean;
@@ -222,12 +224,24 @@ export async function createAdminProduct(
       isFeatured: Boolean(input.isFeatured),
       isActive: input.isActive ?? true,
       images: {
-        create: {
-          url: input.imageUrl.trim(),
-          altText: input.title.trim(),
-          sortOrder: 0,
-          isPrimary: true,
-        },
+        create: [
+          {
+            url: input.imageUrl.trim(),
+            altText: input.title.trim(),
+            sortOrder: 0,
+            isPrimary: true,
+          },
+          ...(input.secondaryImageUrl?.trim()
+            ? [
+                {
+                  url: input.secondaryImageUrl.trim(),
+                  altText: `${input.title.trim()} — Alternate View`,
+                  sortOrder: 1,
+                  isPrimary: false,
+                },
+              ]
+            : []),
+        ],
       },
       variants: {
         create: variantsToCreate.map((v, idx) => ({
@@ -325,6 +339,37 @@ export async function updateAdminProduct(
           isPrimary: true,
         },
       });
+    }
+  }
+
+  if (input.secondaryImageUrl !== undefined) {
+    const secondaryImg = await prisma.productImage.findFirst({
+      where: { productId: id, isPrimary: false },
+      orderBy: { sortOrder: "asc" },
+    });
+    const trimmedSecondary = input.secondaryImageUrl.trim();
+    if (trimmedSecondary) {
+      if (secondaryImg) {
+        await prisma.productImage.update({
+          where: { id: secondaryImg.id },
+          data: {
+            url: trimmedSecondary,
+            altText: `${updated.title} — Alternate View`,
+          },
+        });
+      } else {
+        await prisma.productImage.create({
+          data: {
+            productId: id,
+            url: trimmedSecondary,
+            altText: `${updated.title} — Alternate View`,
+            sortOrder: 1,
+            isPrimary: false,
+          },
+        });
+      }
+    } else if (secondaryImg) {
+      await prisma.productImage.delete({ where: { id: secondaryImg.id } });
     }
   }
 

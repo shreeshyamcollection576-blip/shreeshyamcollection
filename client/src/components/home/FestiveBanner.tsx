@@ -23,7 +23,11 @@ export function FestiveBanner({ banner }: { banner?: CmsBannerItem }) {
           alt={active.title}
           fill
           unoptimized
-          className="object-cover"
+          className="object-cover object-top"
+        />
+        <div
+          className="absolute inset-0 bg-gradient-to-r from-espresso/95 via-espresso/75 to-espresso/25"
+          aria-hidden="true"
         />
 
         <div className="relative z-10 p-8 sm:p-12 lg:p-14 max-w-2xl space-y-4">

@@ -82,10 +82,8 @@ interface ApiCategory {
 export async function fetchProductsFromApi(query?: string): Promise<Product[]> {
   try {
     const qs = query ? `?q=${encodeURIComponent(query)}` : "";
-    const res = await fetch(`${API_BASE_URL}/products${qs}`, {
-      cache: "no-store",
-    });
-    if (!res.ok) return MOCK_PRODUCTS;
+    const res = await fetchCatalogApi(`/products${qs}`);
+    if (!res || !res.ok) return MOCK_PRODUCTS;
     const data = (await res.json()) as { ok?: boolean; products?: Product[] };
     if (data.ok && Array.isArray(data.products) && data.products.length > 0) {
       return data.products;
@@ -98,10 +96,8 @@ export async function fetchProductsFromApi(query?: string): Promise<Product[]> {
 
 export async function fetchCategoriesFromApi(): Promise<CategoryTile[]> {
   try {
-    const res = await fetch(`${API_BASE_URL}/categories`, {
-      cache: "no-store",
-    });
-    if (!res.ok) return CATEGORY_TILES;
+    const res = await fetchCatalogApi("/categories");
+    if (!res || !res.ok) return CATEGORY_TILES;
     const data = (await res.json()) as {
       ok?: boolean;
       categories?: ApiCategory[];

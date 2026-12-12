@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { useStorefront } from "@/context/StorefrontContext";
 import type { CmsBannerItem } from "@/types/cms";
 
@@ -97,16 +97,6 @@ export function HeroCarousel({ slides: propSlides }: { slides?: CmsBannerItem[] 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
           {/* Left Couture Typography Column (Desktop only — mobile shows clean card deck) */}
           <div className="hidden lg:block lg:col-span-5 space-y-5 lg:space-y-6 order-2 lg:order-1">
-            {slide.badge && (
-              <div
-                key={`badge-${slide.id}`}
-                className="hero-slide-reveal inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-champagne/45 bg-white/5 backdrop-blur-md text-champagne text-[11px] font-bold tracking-[0.22em] uppercase"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-champagne animate-pulse" />
-                <span>{slide.badge}</span>
-              </div>
-            )}
-
             <h1
               key={`title-${slide.id}`}
               className="hero-slide-reveal font-serif text-3xl sm:text-5xl lg:text-[52px] font-semibold leading-[1.09] tracking-tight text-ivory"
@@ -144,8 +134,8 @@ export function HeroCarousel({ slides: propSlides }: { slides?: CmsBannerItem[] 
             </div>
 
             {/* Interactive Runway Selector Strip */}
-            <div className="pt-4 border-t border-white/10 space-y-4">
-              {total > 1 && (
+            {total > 1 && (
+              <div className="pt-4 border-t border-white/10">
                 <div className="flex items-center justify-between gap-4">
                   <div className="flex items-center gap-2">
                     {slides.map((s, idx) => (
@@ -186,14 +176,8 @@ export function HeroCarousel({ slides: propSlides }: { slides?: CmsBannerItem[] 
                     </button>
                   </div>
                 </div>
-              )}
-
-              <div className="flex items-center gap-5 text-[11px] uppercase tracking-[0.18em] text-champagne/80 font-medium">
-                <span>2026 Heritage Lookbook</span>
-                <span className="w-1 h-1 rounded-full bg-champagne" />
-                <span>Pure Silk &amp; Handloom Craft</span>
               </div>
-            </div>
+            )}
           </div>
 
           {/* Right 3D Kinetic Runway Deck */}
@@ -313,13 +297,6 @@ export function HeroCarousel({ slides: propSlides }: { slides?: CmsBannerItem[] 
                         className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#1D1514]/90 via-[#1D1514]/35 to-transparent"
                         aria-hidden="true"
                       />
-
-                      {/* Floating Top Tag on Active Card */}
-                      {isCenter && (
-                        <div className="hero-badge-float absolute top-4 left-4 rounded-full border border-white/30 bg-[#1D1514]/70 backdrop-blur-md px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-champagne">
-                          Look {String(idx + 1).padStart(2, "0")} · 2026 Edit
-                        </div>
-                      )}
 
                       {/* Bottom Caption + Mobile Quick Shop CTA */}
                       <div className="absolute bottom-4 left-4 right-4 text-ivory flex items-end justify-between gap-2">
