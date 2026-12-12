@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { API_BASE_URL } from "@/services/apiClient";
+import { getServerApiUrls } from "@/services/apiClient";
 import type { AuthUser } from "@/services/auth.service";
 import type { Product } from "@/types/storefront";
 
@@ -17,20 +17,32 @@ async function buildForwardCookieHeader(): Promise<string | null> {
   return parts.length > 0 ? parts.join("; ") : null;
 }
 
+async function fetchServerApi(path: string, cookieHeader: string): Promise<Response | null> {
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  for (const baseUrl of getServerApiUrls()) {
+    try {
+      const res = await fetch(`${baseUrl}${normalizedPath}`, {
+        method: "GET",
+        headers: {
+          Cookie: cookieHeader,
+        },
+        cache: "no-store",
+      });
+      return res;
+    } catch {
+      // Try next API base candidate (e.g. 127.0.0.1:5000 -> public API URL)
+    }
+  }
+  return null;
+}
+
 export async function getServerUser(): Promise<AuthUser | null> {
   const cookieHeader = await buildForwardCookieHeader();
   if (!cookieHeader) return null;
 
   try {
-    const res = await fetch(`${API_BASE_URL}/auth/me`, {
-      method: "GET",
-      headers: {
-        Cookie: cookieHeader,
-      },
-      cache: "no-store",
-    });
-
-    if (!res.ok) return null;
+    const res = await fetchServerApi("/auth/me", cookieHeader);
+    if (!res || !res.ok) return null;
     const data = (await res.json()) as { user: AuthUser | null };
     return data.user ?? null;
   } catch {
@@ -126,25 +138,17 @@ export async function getServerCustomerAccountData(): Promise<{
 
   try {
     const [ordersRes, insightsRes] = await Promise.all([
-      fetch(`${API_BASE_URL}/orders/my`, {
-        method: "GET",
-        headers: { Cookie: cookieHeader },
-        cache: "no-store",
-      }),
-      fetch(`${API_BASE_URL}/account/insights`, {
-        method: "GET",
-        headers: { Cookie: cookieHeader },
-        cache: "no-store",
-      }),
+      fetchServerApi("/orders/my", cookieHeader),
+      fetchServerApi("/account/insights", cookieHeader),
     ]);
 
-    const ordersData = ordersRes.ok
+    const ordersData = ordersRes?.ok
       ? ((await ordersRes.json()) as {
           orders?: CustomerOrderRecord[];
           addresses?: CustomerSavedAddress[];
         })
       : {};
-    const insightsData = insightsRes.ok
+    const insightsData = insightsRes?.ok
       ? ((await insightsRes.json()) as {
           recentlyViewed?: Product[];
           recommendations?: Product[];

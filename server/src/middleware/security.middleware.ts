@@ -20,14 +20,9 @@ export function enforceCsrfOrigin(
     return;
   }
 
-  const allowedOrigins = new Set([
-    new URL(env.clientUrl).origin,
-    new URL(env.serverUrl).origin,
-  ]);
-
   try {
     const requestOrigin = new URL(origin).origin;
-    if (!allowedOrigins.has(requestOrigin)) {
+    if (!env.allowedOrigins.has(requestOrigin)) {
       res.status(403).json({ error: "Cross-origin request rejected." });
       return;
     }

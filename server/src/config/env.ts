@@ -23,6 +23,54 @@ export const env = {
   get serverUrl() {
     return process.env.SERVER_URL ?? `http://localhost:${process.env.PORT ?? 5000}`;
   },
+  get allowedOrigins(): Set<string> {
+    const origins = new Set<string>();
+    const candidates = [
+      this.clientUrl,
+      this.serverUrl,
+      process.env.ADMIN_URL ?? "",
+      ...(process.env.ALLOWED_ORIGINS ?? "").split(","),
+    ];
+
+    for (const raw of candidates) {
+      const trimmed = raw.trim();
+      if (!trimmed) continue;
+      try {
+        const parsed = new URL(trimmed);
+        origins.add(parsed.origin);
+
+        const host = parsed.hostname.toLowerCase();
+        const isIp = /^\d{1,3}(\.\d{1,3}){3}$/.test(host);
+        if (host !== "localhost" && !isIp && host.includes(".")) {
+          const apex = host.replace(/^(www|admin)\./, "");
+          const portSuffix = parsed.port ? `:${parsed.port}` : "";
+          origins.add(`${parsed.protocol}//${apex}${portSuffix}`);
+          origins.add(`${parsed.protocol}//www.${apex}${portSuffix}`);
+          origins.add(`${parsed.protocol}//admin.${apex}${portSuffix}`);
+        }
+      } catch {
+        // Ignore invalid origin entry
+      }
+    }
+
+    return origins;
+  },
+  get cookieDomain(): string | undefined {
+    const explicit = process.env.COOKIE_DOMAIN?.trim();
+    if (explicit) return explicit;
+    if (!this.isProduction) return undefined;
+    try {
+      const host = new URL(this.clientUrl).hostname.toLowerCase();
+      const isIp = /^\d{1,3}(\.\d{1,3}){3}$/.test(host);
+      if (host !== "localhost" && !isIp && host.includes(".")) {
+        const apex = host.replace(/^(www|admin)\./, "");
+        return `.${apex}`;
+      }
+    } catch {
+      return undefined;
+    }
+    return undefined;
+  },
   get databaseUrl() {
     return getDatabaseUrl();
   },

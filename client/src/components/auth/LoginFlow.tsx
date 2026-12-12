@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import Link from "next/link";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -35,7 +34,7 @@ const ERROR_MESSAGES: Record<string, string> = {
 export function LoginFlow() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { refreshUser } = useStorefront();
+  const { currentUser, authLoaded, refreshUser } = useStorefront();
 
   const redirectTo = searchParams.get("redirect") ?? "/account";
   const urlError = searchParams.get("error");
@@ -55,6 +54,20 @@ export function LoginFlow() {
   const [error, setError] = useState<string | null>(
     urlError ? ERROR_MESSAGES[urlError] ?? "Authentication failed." : null
   );
+
+  useEffect(() => {
+    if (!authLoaded || !currentUser || urlError) return;
+    if (!redirectTo.startsWith("/") || redirectTo.startsWith("//")) return;
+    try {
+      const loopKey = `ssc_redirect_guard_${redirectTo}`;
+      const lastRedirect = Number(window.sessionStorage.getItem(loopKey) ?? "0");
+      if (Date.now() - lastRedirect < 4000) return;
+      window.sessionStorage.setItem(loopKey, String(Date.now()));
+    } catch {
+      // Ignore sessionStorage failures
+    }
+    router.replace(redirectTo);
+  }, [authLoaded, currentUser, redirectTo, router, urlError]);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -357,14 +370,11 @@ export function LoginFlow() {
           </form>
         )}
 
-        <div className="pt-2 border-t border-hairline flex items-center justify-between text-[11px] text-muted">
-          <span className="inline-flex items-center gap-1">
+        <div className="pt-2 border-t border-hairline flex items-center justify-center text-[11px] text-muted">
+          <span className="inline-flex items-center gap-1.5">
             <ShieldCheck className="w-3.5 h-3.5 text-success" />
             Secure authentication for your shopping account
           </span>
-          <Link href="/admin/login" className="hover:text-burgundy underline">
-            Admin Login
-          </Link>
         </div>
       </div>
     </div>

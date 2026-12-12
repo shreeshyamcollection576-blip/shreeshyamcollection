@@ -1,4 +1,4 @@
-import { API_BASE_URL, apiRequest } from "./apiClient";
+import { API_BASE_URL, apiRequest, getServerApiUrls } from "./apiClient";
 import type { CategoryTile, Product } from "@/types/storefront";
 import type { PublicCmsPayload } from "@/types/cms";
 import { CATEGORY_TILES, MOCK_PRODUCTS } from "@/data/mockCatalog";
@@ -26,12 +26,23 @@ export interface ProductDetailPayload extends Product {
   }>;
 }
 
+async function fetchCatalogApi(path: string): Promise<Response | null> {
+  const candidates =
+    typeof window === "undefined" ? getServerApiUrls() : [API_BASE_URL];
+  for (const base of candidates) {
+    try {
+      return await fetch(`${base}${path}`, { cache: "no-store" });
+    } catch {
+      // Fall back to next candidate
+    }
+  }
+  return null;
+}
+
 export async function fetchCmsFromApi(): Promise<PublicCmsPayload> {
   try {
-    const res = await fetch(`${API_BASE_URL}/cms`, {
-      cache: "no-store",
-    });
-    if (!res.ok) return DEFAULT_CMS;
+    const res = await fetchCatalogApi("/cms");
+    if (!res || !res.ok) return DEFAULT_CMS;
     const data = (await res.json()) as { ok?: boolean; cms?: PublicCmsPayload };
     if (data.ok && data.cms) {
       return data.cms;
@@ -46,11 +57,10 @@ export async function fetchProductBySlugFromApi(
   slug: string
 ): Promise<ProductDetailPayload | null> {
   try {
-    const res = await fetch(
-      `${API_BASE_URL}/products/${encodeURIComponent(slug)}`,
-      { cache: "no-store" }
+    const res = await fetchCatalogApi(
+      `/products/${encodeURIComponent(slug)}`
     );
-    if (!res.ok) return null;
+    if (!res || !res.ok) return null;
     const data = (await res.json()) as {
       ok?: boolean;
       product?: ProductDetailPayload;

@@ -143,6 +143,7 @@ export function buildSessionCookieOptions(expires: Date): CookieOptions {
     secure: env.isProduction,
     path: "/",
     expires,
+    ...(env.cookieDomain ? { domain: env.cookieDomain } : {}),
   };
 }
 
@@ -169,6 +170,7 @@ export function clearSessionCookie(res: Response): void {
     sameSite: "lax" as const,
     secure: env.isProduction,
     path: "/",
+    ...(env.cookieDomain ? { domain: env.cookieDomain } : {}),
   };
   res.clearCookie(SESSION_COOKIE_NAME, opts);
   res.clearCookie(REFRESH_COOKIE_NAME, opts);

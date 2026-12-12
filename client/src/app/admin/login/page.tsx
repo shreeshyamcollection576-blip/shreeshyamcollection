@@ -3,14 +3,16 @@ import { AdminLoginForm } from "@/components/auth/AdminLoginForm";
 
 export default function AdminLoginPage() {
   return (
-    <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8">
-      <Suspense
-        fallback={
-          <div className="max-w-md mx-auto h-96 rounded-2xl bg-white border border-hairline animate-pulse" />
-        }
-      >
-        <AdminLoginForm />
-      </Suspense>
+    <section className="min-h-screen flex items-center justify-center py-10 px-4 sm:px-6 lg:px-8">
+      <div className="w-full max-w-md">
+        <Suspense
+          fallback={
+            <div className="w-full h-96 rounded-2xl bg-white border border-hairline animate-pulse" />
+          }
+        >
+          <AdminLoginForm />
+        </Suspense>
+      </div>
     </section>
   );
 }
